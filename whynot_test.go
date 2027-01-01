@@ -739,3 +739,38 @@ func TestPathHomeLiteral(t *testing.T) {
 		}
 	}
 }
+
+// TestPathHomeLiteralExplained tests the full explain flow with a PATH containing $HOME.
+// It records a pass and a fail, runs explain, and checks the Why: line and the fix.
+func TestPathHomeLiteralExplained(t *testing.T) {
+	t.Parallel()
+	needsUnix(t, "programs without an extension")
+
+	b := newBox(t)
+	b.write("old/tool", "#!/bin/sh\nexit 1\n")
+	b.write("new/tool", "#!/bin/sh\nexit 0\n")
+	b.write("job.sh", "#!/bin/sh\ntool\n")
+	const why = "which cron does not replace"
+	for _, c := range []struct {
+		good, bad string
+		want      []string
+		warns     bool
+	}{
+		{"/usr/bin:/bin:@/new", "$HOME/bin:/usr/bin:/bin", []string{"export PATH=/usr/bin:/bin:@/new\n"}, true},
+		{"@/new:/usr/bin:/bin", "$HOME/bin:@/old:@/new:/usr/bin:/bin", []string{"PATH also has @/old where it fails", "export PATH=@/new:/usr/bin:/bin\n"}, true},
+		{"/usr/bin:/bin:@/new", "/usr/bin:/bin", []string{"export PATH=/usr/bin:/bin:@/new\n"}, false},
+	} {
+		at := func(s string) string { return strings.ReplaceAll(s, "@", b.dir) }
+		b.whynot(side{env: []string{"PATH=" + at(c.good)}}, "record", "-o", "good.json", "--", "./job.sh")
+		b.whynot(side{env: []string{"PATH=" + at(c.bad)}}, "record", "-o", "bad.json", "--", "./job.sh")
+		out, code := b.whynot(side{}, "explain", "--yes", "good.json", "bad.json")
+		for _, w := range c.want {
+			if code != 0 || !strings.Contains(out, at(w)) {
+				t.Errorf("%s: exit %d, missing %q\n%s", c.bad, code, w, out)
+			}
+		}
+		if strings.Contains(out, why) != c.warns {
+			t.Errorf("%s: warning shown = %v, want %v\n%s", c.bad, !c.warns, c.warns, out)
+		}
+	}
+}
