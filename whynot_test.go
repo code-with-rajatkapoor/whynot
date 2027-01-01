@@ -635,8 +635,8 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/root/bin"},
-			Bad:  ptr("/usr/bin:/bin:$HOME/bin"),
-			Good: ptr("/usr/bin:/bin:/root/bin"),
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "$HOME/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
 		},
 	}
 
@@ -658,8 +658,8 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/root/bin"},
-			Bad:  ptr("/usr/bin:/bin:${HOME}/bin"),
-			Good: ptr("/usr/bin:/bin:/root/bin"),
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "${HOME}/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
 		},
 	}
 
@@ -681,8 +681,8 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/root/bin"},
-			Bad:  ptr("/usr/bin:/bin:~/bin"),
-			Good: ptr("/usr/bin:/bin:/root/bin"),
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "~/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
 		},
 	}
 
@@ -704,8 +704,8 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/root/bin"},
-			Bad:  ptr("/usr/bin:/bin:$PATH/bin"),
-			Good: ptr("/usr/bin:/bin:/root/bin"),
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin", "$PATH/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/root/bin"})),
 		},
 	}
 
@@ -727,8 +727,8 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/home/user/bin"},
-			Bad:  ptr("/usr/bin:/bin"),
-			Good: ptr("/usr/bin:/bin:/home/user/bin"),
+			Bad:  ptr(joinPath([]string{"/usr/bin", "/bin"})),
+			Good: ptr(joinPath([]string{"/usr/bin", "/bin", "/home/user/bin"})),
 		},
 	}
 
