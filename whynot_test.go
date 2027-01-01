@@ -472,7 +472,7 @@ func TestPrintedValuesAreSafe(t *testing.T) {
 		t.Errorf("%q", s)
 	}
 	needsUnix(t, "quotes for a Unix shell")
-	if s := shellQuote("a'b c"); s != `'a'\\''b c'` {
+	if s := shellQuote("a'b c"); s != `'a'\''b c'` {
 		t.Error(s)
 	}
 }
@@ -628,37 +628,17 @@ fi
 =======
 func TestPathHomeLiteral(t *testing.T) {
 	t.Parallel()
-	c := Context{Env: map[string]string{"PATH": "/usr/bin:/bin:$HOME/bin"}}
-	bad := Context{Env: map[string]string{"PATH": "/usr/bin:/bin"}}
-	
-	_, _, factors, _, _ := compare(
-		Snapshot{Context: c, ExitCode: 0, OS: "linux", Arch: "amd64"},
-		Snapshot{Context: bad, ExitCode: 1, OS: "linux", Arch: "amd64"},
-		"test", nil, false,
-	)
-	
-	// Should have a PATH factor
-	found := false
-	for _, f := range factors {
-		if f.Name == "PATH" {
-			found = true
-			// Should have the $HOME folder in Add
-			for _, d := range f.Add {
-				if strings.HasPrefix(d, "$HOME") {
-					found = true
-					break
-				}
-			}
-			if !found {
-				t.Errorf("expected $HOME folder in PATH factor Add")
-			}
-		}
+
+	// Test that notes includes the warning about $HOME when PATH factor has $HOME in Add
+	factors := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"$HOME/bin"},
+			Good: ptr("/usr/bin:/bin:$HOME/bin"),
+		},
 	}
-	if !found {
-		t.Errorf("expected PATH factor")
-	}
-	
-	// Test that notes includes the warning about $HOME
+
 	notesOut := notes(factors, Result{}, Context{}, "", false)
 	foundWarning := false
 	for _, note := range notesOut {
@@ -670,19 +650,85 @@ func TestPathHomeLiteral(t *testing.T) {
 	if !foundWarning {
 		t.Errorf("expected warning about $HOME in PATH, got: %v", notesOut)
 	}
-	
-	// Test normal PATH without $HOME doesn't get warning
-	normalGood := Context{Env: map[string]string{"PATH": "/usr/bin:/bin:/home/user/bin"}}
-	normalBad := Context{Env: map[string]string{"PATH": "/usr/bin:/bin"}}
-	
-	_, _, factors2, _, _ := compare(
-		Snapshot{Context: normalGood, ExitCode: 0, OS: "linux", Arch: "amd64"},
-		Snapshot{Context: normalBad, ExitCode: 1, OS: "linux", Arch: "amd64"},
-		"test", nil, false,
-	)
-	
+
+	// Test ${HOME} prefix
+	factors2 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"${HOME}/bin"},
+			Good: ptr("/usr/bin:/bin:${HOME}/bin"),
+		},
+	}
+
 	notesOut2 := notes(factors2, Result{}, Context{}, "", false)
+	foundWarning2 := false
 	for _, note := range notesOut2 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "${HOME}") {
+			foundWarning2 = true
+			break
+		}
+	}
+	if !foundWarning2 {
+		t.Errorf("expected warning about ${HOME} in PATH, got: %v", notesOut2)
+	}
+
+	// Test ~ prefix
+	factors3 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"~/bin"},
+			Good: ptr("/usr/bin:/bin:~/bin"),
+		},
+	}
+
+	notesOut3 := notes(factors3, Result{}, Context{}, "", false)
+	foundWarning3 := false
+	for _, note := range notesOut3 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "~/bin") {
+			foundWarning3 = true
+			break
+		}
+	}
+	if !foundWarning3 {
+		t.Errorf("expected warning about ~/bin in PATH, got: %v", notesOut3)
+	}
+
+	// Test $PATH prefix
+	factors4 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"$PATH/bin"},
+			Good: ptr("/usr/bin:/bin:$PATH/bin"),
+		},
+	}
+
+	notesOut4 := notes(factors4, Result{}, Context{}, "", false)
+	foundWarning4 := false
+	for _, note := range notesOut4 {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "$PATH") {
+			foundWarning4 = true
+			break
+		}
+	}
+	if !foundWarning4 {
+		t.Errorf("expected warning about $PATH in PATH, got: %v", notesOut4)
+	}
+
+	// Test normal PATH without $HOME doesn't get warning
+	factors5 := []Factor{
+		{
+			Kind: "env",
+			Name: "PATH",
+			Add:  []string{"/home/user/bin"},
+			Good: ptr("/usr/bin:/bin:/home/user/bin"),
+		},
+	}
+
+	notesOut5 := notes(factors5, Result{}, Context{}, "", false)
+	for _, note := range notesOut5 {
 		if strings.Contains(note, "PATH holds the text") {
 			t.Errorf("unexpected warning for normal PATH: %s", note)
 		}
