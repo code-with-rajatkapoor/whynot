@@ -558,11 +558,9 @@ func narrowPath(e *experiment, bad Context, causes []Factor, i int) Factor {
 		n.Drop = dirs
 		return set(n, slices.DeleteFunc(append([]string(nil), have...), func(d string) bool { return has(dirs, d) }))
 	}
-	// Filter out any extra folders that contain literal $HOME, ${HOME}, $PATH, or ~
-	// These are broken in cron and should not be included in the fix
-	filteredExtra := slices.DeleteFunc(extra, func(d string) bool {
-		return strings.HasPrefix(d, "$HOME") || strings.HasPrefix(d, "${HOME}") || strings.HasPrefix(d, "$PATH") || strings.HasPrefix(d, "~")
-	})
+	// Remove broken folders ($HOME, ${HOME}, $PATH, ~) from the failing PATH before trying fixes.
+	// These are not expanded by cron and should not appear in the suggested PATH.
+	have = slices.DeleteFunc(have, hasBrokenPathPrefix)
 	passes := func(n Factor) bool {
 		cs := append([]Factor(nil), causes...)
 		cs[i] = n
@@ -573,8 +571,8 @@ func narrowPath(e *experiment, bad Context, causes []Factor, i int) Factor {
 			return try(ddmin(missing, func(d []string) bool { return passes(try(d, front)) }), front)
 		}
 	}
-	if len(filteredExtra) > 0 && len(filteredExtra) < len(have) && passes(without(filteredExtra)) {
-		return without(ddmin(filteredExtra, func(d []string) bool { return passes(without(d)) }))
+	if len(extra) > 0 && len(extra) < len(have) && passes(without(extra)) {
+		return without(ddmin(extra, func(d []string) bool { return passes(without(d)) }))
 	}
 	return f
 }

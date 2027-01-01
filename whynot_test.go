@@ -477,7 +477,6 @@ func TestPrintedValuesAreSafe(t *testing.T) {
 	}
 }
 
-<<<<<<< HEAD
 func TestExplainWithListNames(t *testing.T) {
 	t.Run("explain with pass and fail names finds cause", func(t *testing.T) {
 		t.Parallel()
@@ -625,17 +624,19 @@ fi
 			t.Errorf("expected empty list, got %d recordings", len(recordings))
 		}
 	})
-=======
+}
+
 func TestPathHomeLiteral(t *testing.T) {
 	t.Parallel()
 
-	// Test that notes includes the warning about $HOME when PATH factor has $HOME in Add
+	// Test that notes includes the warning about $HOME when PATH factor has $HOME in Bad (failing PATH)
 	factors := []Factor{
 		{
 			Kind: "env",
 			Name: "PATH",
-			Add:  []string{"$HOME/bin"},
-			Good: ptr("/usr/bin:/bin:$HOME/bin"),
+			Add:  []string{"/root/bin"},
+			Bad:  ptr("/usr/bin:/bin:$HOME/bin"),
+			Good: ptr("/usr/bin:/bin:/root/bin"),
 		},
 	}
 
@@ -656,8 +657,9 @@ func TestPathHomeLiteral(t *testing.T) {
 		{
 			Kind: "env",
 			Name: "PATH",
-			Add:  []string{"${HOME}/bin"},
-			Good: ptr("/usr/bin:/bin:${HOME}/bin"),
+			Add:  []string{"/root/bin"},
+			Bad:  ptr("/usr/bin:/bin:${HOME}/bin"),
+			Good: ptr("/usr/bin:/bin:/root/bin"),
 		},
 	}
 
@@ -678,8 +680,9 @@ func TestPathHomeLiteral(t *testing.T) {
 		{
 			Kind: "env",
 			Name: "PATH",
-			Add:  []string{"~/bin"},
-			Good: ptr("/usr/bin:/bin:~/bin"),
+			Add:  []string{"/root/bin"},
+			Bad:  ptr("/usr/bin:/bin:~/bin"),
+			Good: ptr("/usr/bin:/bin:/root/bin"),
 		},
 	}
 
@@ -700,8 +703,9 @@ func TestPathHomeLiteral(t *testing.T) {
 		{
 			Kind: "env",
 			Name: "PATH",
-			Add:  []string{"$PATH/bin"},
-			Good: ptr("/usr/bin:/bin:$PATH/bin"),
+			Add:  []string{"/root/bin"},
+			Bad:  ptr("/usr/bin:/bin:$PATH/bin"),
+			Good: ptr("/usr/bin:/bin:/root/bin"),
 		},
 	}
 
@@ -723,6 +727,7 @@ func TestPathHomeLiteral(t *testing.T) {
 			Kind: "env",
 			Name: "PATH",
 			Add:  []string{"/home/user/bin"},
+			Bad:  ptr("/usr/bin:/bin"),
 			Good: ptr("/usr/bin:/bin:/home/user/bin"),
 		},
 	}
@@ -733,5 +738,4 @@ func TestPathHomeLiteral(t *testing.T) {
 			t.Errorf("unexpected warning for normal PATH: %s", note)
 		}
 	}
->>>>>>> 551a425 (feat: add PATH /home/rajat warning and tests (SWoC27 #40))
 }
