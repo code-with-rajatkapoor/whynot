@@ -472,11 +472,12 @@ func TestPrintedValuesAreSafe(t *testing.T) {
 		t.Errorf("%q", s)
 	}
 	needsUnix(t, "quotes for a Unix shell")
-	if s := shellQuote("a'b c"); s != `'a'\''b c'` {
+	if s := shellQuote("a'b c"); s != `'a'\\''b c'` {
 		t.Error(s)
 	}
 }
 
+<<<<<<< HEAD
 func TestExplainWithListNames(t *testing.T) {
 	t.Run("explain with pass and fail names finds cause", func(t *testing.T) {
 		t.Parallel()
@@ -624,4 +625,67 @@ fi
 			t.Errorf("expected empty list, got %d recordings", len(recordings))
 		}
 	})
+=======
+func TestPathHomeLiteral(t *testing.T) {
+	t.Parallel()
+	c := Context{Env: map[string]string{"PATH": "/usr/bin:/bin:$HOME/bin"}}
+	bad := Context{Env: map[string]string{"PATH": "/usr/bin:/bin"}}
+	
+	_, _, factors, _, _ := compare(
+		Snapshot{Context: c, ExitCode: 0, OS: "linux", Arch: "amd64"},
+		Snapshot{Context: bad, ExitCode: 1, OS: "linux", Arch: "amd64"},
+		"test", nil, false,
+	)
+	
+	// Should have a PATH factor
+	found := false
+	for _, f := range factors {
+		if f.Name == "PATH" {
+			found = true
+			// Should have the $HOME folder in Add
+			for _, d := range f.Add {
+				if strings.HasPrefix(d, "$HOME") {
+					found = true
+					break
+				}
+			}
+			if !found {
+				t.Errorf("expected $HOME folder in PATH factor Add")
+			}
+		}
+	}
+	if !found {
+		t.Errorf("expected PATH factor")
+	}
+	
+	// Test that notes includes the warning about $HOME
+	notesOut := notes(factors, Result{}, Context{}, "", false)
+	foundWarning := false
+	for _, note := range notesOut {
+		if strings.Contains(note, "PATH holds the text") && strings.Contains(note, "$HOME") {
+			foundWarning = true
+			break
+		}
+	}
+	if !foundWarning {
+		t.Errorf("expected warning about $HOME in PATH, got: %v", notesOut)
+	}
+	
+	// Test normal PATH without $HOME doesn't get warning
+	normalGood := Context{Env: map[string]string{"PATH": "/usr/bin:/bin:/home/user/bin"}}
+	normalBad := Context{Env: map[string]string{"PATH": "/usr/bin:/bin"}}
+	
+	_, _, factors2, _, _ := compare(
+		Snapshot{Context: normalGood, ExitCode: 0, OS: "linux", Arch: "amd64"},
+		Snapshot{Context: normalBad, ExitCode: 1, OS: "linux", Arch: "amd64"},
+		"test", nil, false,
+	)
+	
+	notesOut2 := notes(factors2, Result{}, Context{}, "", false)
+	for _, note := range notesOut2 {
+		if strings.Contains(note, "PATH holds the text") {
+			t.Errorf("unexpected warning for normal PATH: %s", note)
+		}
+	}
+>>>>>>> 551a425 (feat: add PATH /home/rajat warning and tests (SWoC27 #40))
 }

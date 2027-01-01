@@ -347,6 +347,15 @@ func notes(causes []Factor, failure Result, good Context, place string, local bo
 				out = append(out, fmt.Sprintf("That folder belongs to one version from %s. Update the path when you change version.", m))
 			}
 		}
+		// Check for PATH folders with literal $HOME, ${HOME}, $PATH, or ~
+		if f.Name == "PATH" && f.Add != nil {
+			for _, d := range f.Add {
+				if strings.HasPrefix(d, "$HOME") || strings.HasPrefix(d, "${HOME}") || strings.HasPrefix(d, "$PATH") || strings.HasPrefix(d, "~") {
+					out = append(out, fmt.Sprintf("PATH holds the text %q, which cron does not replace. Write the full path.", d))
+					break
+				}
+			}
+		}
 	}
 	return out
 }
