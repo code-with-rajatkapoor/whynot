@@ -472,74 +472,12 @@ func TestPrintedValuesAreSafe(t *testing.T) {
 		t.Errorf("%q", s)
 	}
 	needsUnix(t, "quotes for a Unix shell")
-	if s := shellQuote("a'b c"); s != `'a'\\''b c'` {
+	if s := shellQuote("a'b c"); s != `'a'\''b c'` {
 		t.Error(s)
 	}
 }
 
 func TestExplainWithListNames(t *testing.T) {
-	t.Parallel()
-	b := newBox(t)
-
-	// Create a simple command that can pass or fail based on an env var
-	b.write("job.sh", `#!/bin/sh
-if [ -n "$TEST_VAR" ]; then
-    echo "works"
-    exit 0
-else
-    echo "fails"
-    exit 1
-fi
-`)
-
-	// Record a passing run
-	b.whynot(side{env: []string{"TEST_VAR=1"}}, "record", "--", "./job.sh")
-
-	// Record a failing run
-	b.whynot(side{}, "record", "--", "./job.sh")
-
-	// Get the recording names from list --json
-	out, code := b.whynot(side{}, "list", "--json")
-	if code != 0 {
-		t.Fatalf("list --json failed: %s", out)
-	}
-
-	// Parse the JSON output to get the recording names
-	var recordings []struct {
-		ID string `json:"id"`
-	}
-	if err := json.Unmarshal([]byte(out), &recordings); err != nil {
-		t.Fatalf("failed to parse list --json: %v", err)
-	}
-	if len(recordings) < 2 {
-		t.Fatalf("expected at least 2 recordings, got %d", len(recordings))
-	}
-
-	// The first two should be our pass and fail (newest first)
-	// We need to find one pass and one fail
-	var passName, failName string
-	for _, rec := range recordings {
-		// Load the recording to check exit code
-		os.Setenv("WHYNOT_DIR", b.dir+"/store")
-		s, err := load(rec.ID)
-		os.Unsetenv("WHYNOT_DIR")
-		if err != nil {
-			t.Fatalf("failed to load %s: %v", rec.ID, err)
-		}
-		if s.ExitCode == 0 && passName == "" {
-			passName = rec.ID
-		} else if s.ExitCode != 0 && failName == "" {
-			failName = rec.ID
-		}
-		if passName != "" && failName != "" {
-			break
-		}
-	}
-
-	if passName == "" || failName == "" {
-		t.Fatalf("could not find both pass and fail recordings")
-	}
-
 	t.Run("explain with pass and fail names finds cause", func(t *testing.T) {
 		t.Parallel()
 		b := newBox(t)
@@ -560,8 +498,8 @@ fi
 		// Get names from list --json
 		out, _ := b.whynot(side{}, "list", "--json")
 		var recordings []struct {
-			ID string `json:"id"`
-			ExitCode int `json:"exit_code"`
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
 		}
 		if err := json.Unmarshal([]byte(out), &recordings); err != nil {
 			t.Fatalf("failed to parse list --json: %v", err)
@@ -604,8 +542,8 @@ fi
 
 		out, _ := b.whynot(side{}, "list", "--json")
 		var recordings []struct {
-			ID string `json:"id"`
-			ExitCode int `json:"exit_code"`
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
 		}
 		json.Unmarshal([]byte(out), &recordings)
 
@@ -648,8 +586,8 @@ fi
 		// Get a valid recording name
 		out, _ := b.whynot(side{}, "list", "--json")
 		var recordings []struct {
-			ID string `json:"id"`
-			ExitCode int `json:"exit_code"`
+			ID       string `json:"id"`
+			ExitCode int    `json:"exit_code"`
 		}
 		json.Unmarshal([]byte(out), &recordings)
 
@@ -666,7 +604,7 @@ fi
 		if code != 2 {
 			t.Errorf("expected exit 2, got %d: %s", code, out)
 		}
-		if !strings.Contains(out, "no recording called") {
+		if !strings.Contains(out, "no recording called") || !strings.Contains(out, "nonexistent-name") {
 			t.Errorf("expected error about nonexistent name, got: %s", out)
 		}
 	})
