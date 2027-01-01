@@ -6,6 +6,8 @@ a minor version may change how commands behave.
 ## Unreleased
 
 ### Added
+- Clues for missing Python and Node packages, including scoped Node packages
+  (by @tanishkavg08-ui, #4).
 - A clue when a server cannot be reached: a name that could not be looked up, or a
   port where nothing listens (by @cxi09l, #103).
 - A clue when a script is there, but the program on its `#!` line is not

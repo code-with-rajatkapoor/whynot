@@ -145,6 +145,8 @@ If it passes, nothing changes. If it fails, the step fails with the same exit
 code, and the job's summary page shows the end of the output and a likely
 cause. With one failing run there is no proof, so it is labeled a clue.
 For example, if `timeout` or `nohup` cannot find a program, the clue names it.
+It also recognizes missing Python and Node packages. For Python, check which
+interpreter ran the command. Node file paths such as `./config` are ignored.
 
 When a command is not found, the report suggests `./` for an
 executable in the current directory. It also explains that aliases and shell functions are
